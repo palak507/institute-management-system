@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+
+{% block title %}Payment Receipts History - {{ g.settings.institute_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h3 class="fw-bold mb-0 text-dark">Payment Receipts Log</h3>
+    <p class="text-muted small mb-0">Record of all issued receipts and collected tuition fees</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('export_daily_collection_csv') }}" class="btn btn-outline-secondary btn-sm d-flex align-items-center gap-1">
+      <i class="bi bi-file-earmark-spreadsheet"></i> Export CSV
+    </a>
+    <a href="{{ url_for('export_daily_collection_excel') }}" class="btn btn-outline-success btn-sm d-flex align-items-center gap-1">
+      <i class="bi bi-file-earmark-excel"></i> Export Excel
+    </a>
+    <a href="{{ url_for('fee_collect') }}" class="btn btn-warning text-dark btn-sm d-flex align-items-center gap-1 fw-bold shadow-sm">
+      <i class="bi bi-cash-stack"></i> Collect Fee
+    </a>
+  </div>
+</div>
+
+<!-- Search & Date Filter -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-body p-3">
+    <form method="GET" action="{{ url_for('fee_history') }}" class="row g-2 align-items-center">
+      <div class="col-md-3">
+        <label class="form-label small text-muted mb-1">Search Keyword</label>
+        <input type="text" name="q" class="form-control form-control-sm" placeholder="Student, Roll No, Receipt #..." value="{{ request.args.get('q', '') }}">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small text-muted mb-1">Payment Mode</label>
+        <select name="mode" class="form-select form-select-sm">
+          <option value="">All Modes</option>
+          <option value="Cash" {% if request.args.get('mode') == 'Cash' %}selected{% endif %}>Cash</option>
+          <option value="UPI" {% if request.args.get('mode') == 'UPI' %}selected{% endif %}>UPI</option>
+          <option value="Cheque" {% if request.args.get('mode') == 'Cheque' %}selected{% endif %}>Cheque</option>
+          <option value="Bank Transfer" {% if request.args.get('mode') == 'Bank Transfer' %}selected{% endif %}>Bank Transfer</option>
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small text-muted mb-1">Date Range</label>
+        <div class="input-group input-group-sm">
+          <input type="date" name="from_date" class="form-control" value="{{ request.args.get('from_date', '') }}">
+          <span class="input-group-text bg-light">to</span>
+          <input type="date" name="to_date" class="form-control" value="{{ request.args.get('to_date', '') }}">
+        </div>
+      </div>
+      <div class="col-md-2 d-flex gap-1 align-self-end">
+        <button type="submit" class="btn btn-sm btn-primary w-100">Filter</button>
+        {% if request.args %}
+        <a href="{{ url_for('fee_history') }}" class="btn btn-sm btn-outline-secondary" title="Reset">
+          <i class="bi bi-arrow-counterclockwise"></i>
+        </a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Receipts Table -->
+<div class="card border-0 shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Receipt No</th>
+          <th>Student Details</th>
+          <th>Course &amp; Batch</th>
+          <th>Payment Date</th>
+          <th>Mode &amp; Reference</th>
+          <th class="text-end">Amount Paid</th>
+          <th class="text-center">Print</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in payments %}
+        <tr>
+          <td><span class="badge bg-light text-primary border fw-bold">{{ p.receipt_no }}</span></td>
+          <td>
+            <a href="{{ url_for('student_view', student_id=p.student_id) }}" class="fw-bold text-dark text-decoration-none">
+              {{ p.student_name }}
+            </a>
+            <div class="text-muted small" style="font-size: 0.75rem;">{{ p.roll_no }}</div>
+          </td>
+          <td>
+            <div class="small fw-semibold text-dark">{{ p.course_name }}</div>
+            <div class="text-muted small" style="font-size: 0.72rem;">{{ p.batch_name }}</div>
+          </td>
+          <td class="small">{{ p.payment_date }}</td>
+          <td>
+            <span class="badge {% if p.payment_mode == 'Cash' %}bg-success{% elif p.payment_mode == 'UPI' %}bg-info text-dark{% elif p.payment_mode == 'Cheque' %}bg-warning text-dark{% else %}bg-secondary{% endif %} bg-opacity-75">
+              {{ p.payment_mode }}
+            </span>
+            {% if p.transaction_ref %}
+            <div class="text-muted small" style="font-size: 0.72rem;">{{ p.transaction_ref }}</div>
+            {% endif %}
+          </td>
+          <td class="text-end fw-bold text-success fs-6">{{ format_currency(p.amount, g.settings.currency_symbol) }}</td>
+          <td class="text-center">
+            <a href="{{ url_for('fee_receipt', payment_id=p.id) }}" class="btn btn-sm btn-outline-primary py-0 px-2" title="Print Official Receipt">
+              <i class="bi bi-printer"></i>
+            </a>
+          </td>
+          <td class="text-end">
+            <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" data-bs-toggle="modal" data-bs-target="#deletePaymentModal{{ p.id }}" title="Delete Payment Record">
+              <i class="bi bi-trash"></i>
+            </button>
+
+            <!-- Delete Payment Modal -->
+            <div class="modal fade" id="deletePaymentModal{{ p.id }}" tabindex="-1" aria-hidden="true">
+              <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                  <div class="modal-header">
+                    <h5 class="modal-title text-danger">Void / Delete Payment</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                  </div>
+                  <div class="modal-body text-start">
+                    <p>Are you sure you want to void payment receipt <strong>{{ p.receipt_no }}</strong> of <strong>{{ format_currency(p.amount, g.settings.currency_symbol) }}</strong> for <strong>{{ p.student_name }}</strong>?</p>
+                    <p class="text-muted small mb-0">This will restore the student's pending balance accordingly.</p>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <form method="POST" action="{{ url_for('payment_delete', payment_id=p.id) }}">
+                      <button type="submit" class="btn btn-danger btn-sm">Yes, Delete Payment</button>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="8" class="text-center py-5 text-muted">
+            <i class="bi bi-receipt display-4 d-block mb-2 text-secondary opacity-50"></i>
+            No fee payment records found matching criteria.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      {% if payments %}
+      <tfoot class="table-light fw-bold">
+        <tr>
+          <td colspan="5" class="text-end">Total Realized Collection:</td>
+          <td class="text-end text-success fs-6">
+            {{ format_currency(total_collected, g.settings.currency_symbol) }}
+          </td>
+          <td colspan="2"></td>
+        </tr>
+      </tfoot>
+      {% endif %}
+    </table>
+  </div>
+</div>
+{% endblock %}

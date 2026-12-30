@@ -1,0 +1,465 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - {{ g.settings.institute_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h3 class="fw-bold mb-0 text-dark">Executive Dashboard</h3>
+    <p class="text-muted small mb-0">Overview of admissions, collections, and financial health</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('fee_collect') }}" class="btn btn-warning text-dark fw-bold shadow-sm">
+      <i class="bi bi-plus-circle me-1"></i> Collect Fee
+    </a>
+    <a href="{{ url_for('student_add') }}" class="btn btn-primary fw-semibold shadow-sm">
+      <i class="bi bi-person-plus me-1"></i> New Admission
+    </a>
+  </div>
+</div>
+
+<!-- 5 Key Stat Cards -->
+<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-5 g-3 mb-4">
+  <!-- Total Students -->
+  <div class="col">
+    <div class="card stat-card h-100 border-0 shadow-sm p-3 bg-white">
+      <div class="d-flex align-items-center justify-content-between">
+        <div>
+          <div class="stat-label">Total Enrolled</div>
+          <div class="stat-value text-primary">{{ metrics.total_students }}</div>
+          <small class="text-muted"><i class="bi bi-book me-1"></i> {{ metrics.active_courses }} Active Courses</small>
+        </div>
+        <div class="stat-icon bg-primary bg-opacity-10 text-primary">
+          <i class="bi bi-people-fill"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Total Collected Till Date -->
+  <div class="col">
+    <div class="card stat-card h-100 border-0 shadow-sm p-3 bg-white">
+      <div class="d-flex align-items-center justify-content-between">
+        <div>
+          <div class="stat-label">Total Till Date</div>
+          <div class="stat-value text-success">{{ format_currency(metrics.total_fee_collected, g.settings.currency_symbol) }}</div>
+          <small class="text-success"><i class="bi bi-infinity me-1"></i> All-Time Realized</small>
+        </div>
+        <div class="stat-icon bg-success bg-opacity-10 text-success">
+          <i class="bi bi-cash-coin"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Total Collected This Month (NEW DEDICATED TAB / KPI CARD) -->
+  <div class="col">
+    <div class="card stat-card h-100 border-0 shadow-sm p-3 bg-white" style="border-top: 3px solid #0891b2 !important;">
+      <div class="d-flex align-items-center justify-content-between">
+        <div>
+          <div class="stat-label text-info fw-bold">This Month</div>
+          <div class="stat-value text-dark">{{ format_currency(metrics.month_collected, g.settings.currency_symbol) }}</div>
+          <small class="text-muted">
+            <a href="{{ url_for('report_daily', preset='month') }}" class="text-decoration-none text-info fw-semibold">
+              <i class="bi bi-calendar-check me-1"></i> {{ metrics.month_name }} ({{ metrics.month_count }} tx) &rarr;
+            </a>
+          </small>
+        </div>
+        <div class="stat-icon bg-info bg-opacity-10 text-info">
+          <i class="bi bi-calendar-month-fill"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Today's Collection -->
+  <div class="col">
+    <div class="card stat-card h-100 border-0 shadow-sm p-3 bg-white">
+      <div class="d-flex align-items-center justify-content-between">
+        <div>
+          <div class="stat-label">Today's Collection</div>
+          <div class="stat-value text-warning">{{ format_currency(metrics.today_collected, g.settings.currency_symbol) }}</div>
+          <small class="text-muted">
+            <a href="{{ url_for('report_daily', preset='today') }}" class="text-decoration-none text-muted">
+              <i class="bi bi-calendar-event me-1"></i> {{ metrics.today_count }} receipt(s) today
+            </a>
+          </small>
+        </div>
+        <div class="stat-icon bg-warning bg-opacity-10 text-warning">
+          <i class="bi bi-wallet2"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Total Pending Fees -->
+  <div class="col">
+    <div class="card stat-card h-100 border-0 shadow-sm p-3 bg-white">
+      <div class="d-flex align-items-center justify-content-between">
+        <div>
+          <div class="stat-label">Pending Fees</div>
+          <div class="stat-value text-danger">{{ format_currency(metrics.total_pending, g.settings.currency_symbol) }}</div>
+          <small class="text-danger">
+            <a href="{{ url_for('report_defaulters') }}" class="text-decoration-none text-danger">
+              <i class="bi bi-exclamation-triangle me-1"></i> {{ metrics.defaulters_count }} Defaulter(s)
+            </a>
+          </small>
+        </div>
+        <div class="stat-icon bg-danger bg-opacity-10 text-danger">
+          <i class="bi bi-hourglass-split"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-3 mb-4">
+  <!-- Monthly Trend Chart -->
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+        <h6 class="mb-0 fw-bold text-dark"><i class="bi bi-graph-up text-primary me-2"></i>Fee Collection Trend</h6>
+        <span class="badge bg-light text-secondary border">Recent Performance</span>
+      </div>
+      <div class="card-body">
+        <canvas id="monthlyTrendChart" style="max-height: 280px; width: 100%;"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Payment Modes Breakdown -->
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+        <h6 class="mb-0 fw-bold text-dark"><i class="bi bi-pie-chart text-primary me-2"></i>Payment Modes</h6>
+        <span class="badge bg-light text-secondary border">Distribution</span>
+      </div>
+      <div class="card-body d-flex flex-column justify-content-center">
+        <canvas id="paymentModeChart" style="max-height: 220px; width: 100%;"></canvas>
+        <div class="mt-3 pt-2 border-top">
+          <div class="row text-center g-1">
+            {% for m in metrics.modes_breakdown %}
+            <div class="col-6 mb-1">
+              <small class="text-muted d-block">{{ m.payment_mode }}</small>
+              <strong class="small">{{ format_currency(m.total, g.settings.currency_symbol) }}</strong>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Transactions & Quick Defaulters -->
+<div class="row g-3">
+  <!-- Fee Collections with Tabs (This Month / Today / All Recent) -->
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center py-2 px-3 gap-2">
+        <ul class="nav nav-pills card-header-pills small" id="collectionTabs" role="tablist">
+          <li class="nav-item" role="presentation">
+            <button class="nav-link active py-1 px-3 fw-semibold" id="tab-month-btn" data-bs-toggle="tab" data-bs-target="#tab-month" type="button" role="tab">
+              <i class="bi bi-calendar-check text-info me-1"></i> This Month ({{ metrics.month_count }})
+            </button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link py-1 px-3 fw-semibold" id="tab-today-btn" data-bs-toggle="tab" data-bs-target="#tab-today" type="button" role="tab">
+              <i class="bi bi-calendar-event text-warning me-1"></i> Today ({{ metrics.today_count }})
+            </button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link py-1 px-3 fw-semibold" id="tab-all-btn" data-bs-toggle="tab" data-bs-target="#tab-all" type="button" role="tab">
+              <i class="bi bi-clock-history me-1"></i> All Recent
+            </button>
+          </li>
+        </ul>
+        <a href="{{ url_for('report_daily', preset='month') }}" class="btn btn-sm btn-outline-info py-0 px-2 small">Full Month &rarr;</a>
+      </div>
+
+      <div class="tab-content" id="collectionTabsContent">
+        <!-- Tab 1: This Month's Collections -->
+        <div class="tab-pane fade show active" id="tab-month" role="tabpanel">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Receipt</th>
+                  <th>Student</th>
+                  <th>Date</th>
+                  <th>Mode</th>
+                  <th class="text-end">Amount</th>
+                  <th class="text-center">Receipt</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for p in metrics.month_payments %}
+                <tr>
+                  <td><span class="badge bg-light text-dark border">{{ p.receipt_no }}</span></td>
+                  <td>
+                    <a href="{{ url_for('student_view', student_id=p.student_id) }}" class="fw-semibold text-decoration-none text-dark">
+                      {{ p.student_name }}
+                    </a>
+                    <div class="text-muted small" style="font-size: 0.75rem;">{{ p.roll_no }}</div>
+                  </td>
+                  <td class="small">{{ p.payment_date }}</td>
+                  <td>
+                    <span class="badge {% if p.payment_mode == 'Cash' %}bg-success{% elif p.payment_mode == 'UPI' %}bg-info text-dark{% elif p.payment_mode == 'Cheque' %}bg-warning text-dark{% else %}bg-secondary{% endif %} bg-opacity-75">
+                      {{ p.payment_mode }}
+                    </span>
+                  </td>
+                  <td class="text-end fw-bold text-success">{{ format_currency(p.amount, g.settings.currency_symbol) }}</td>
+                  <td class="text-center">
+                    <a href="{{ url_for('fee_receipt', payment_id=p.id) }}" class="btn btn-sm btn-outline-primary py-0 px-2" title="Print Receipt">
+                      <i class="bi bi-printer"></i>
+                    </a>
+                  </td>
+                </tr>
+                {% else %}
+                <tr>
+                  <td colspan="6" class="text-center py-4 text-muted">No payments recorded in {{ metrics.month_name }} yet.</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Tab 2: Today's Collections -->
+        <div class="tab-pane fade" id="tab-today" role="tabpanel">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Receipt</th>
+                  <th>Student</th>
+                  <th>Date</th>
+                  <th>Mode</th>
+                  <th class="text-end">Amount</th>
+                  <th class="text-center">Receipt</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for p in metrics.today_payments %}
+                <tr>
+                  <td><span class="badge bg-light text-dark border">{{ p.receipt_no }}</span></td>
+                  <td>
+                    <a href="{{ url_for('student_view', student_id=p.student_id) }}" class="fw-semibold text-decoration-none text-dark">
+                      {{ p.student_name }}
+                    </a>
+                    <div class="text-muted small" style="font-size: 0.75rem;">{{ p.roll_no }}</div>
+                  </td>
+                  <td class="small">{{ p.payment_date }}</td>
+                  <td>
+                    <span class="badge {% if p.payment_mode == 'Cash' %}bg-success{% elif p.payment_mode == 'UPI' %}bg-info text-dark{% elif p.payment_mode == 'Cheque' %}bg-warning text-dark{% else %}bg-secondary{% endif %} bg-opacity-75">
+                      {{ p.payment_mode }}
+                    </span>
+                  </td>
+                  <td class="text-end fw-bold text-success">{{ format_currency(p.amount, g.settings.currency_symbol) }}</td>
+                  <td class="text-center">
+                    <a href="{{ url_for('fee_receipt', payment_id=p.id) }}" class="btn btn-sm btn-outline-primary py-0 px-2" title="Print Receipt">
+                      <i class="bi bi-printer"></i>
+                    </a>
+                  </td>
+                </tr>
+                {% else %}
+                <tr>
+                  <td colspan="6" class="text-center py-4 text-muted">No collections recorded today yet.</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Tab 3: All Recent Payments -->
+        <div class="tab-pane fade" id="tab-all" role="tabpanel">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Receipt</th>
+                  <th>Student</th>
+                  <th>Date</th>
+                  <th>Mode</th>
+                  <th class="text-end">Amount</th>
+                  <th class="text-center">Receipt</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for p in metrics.recent_payments %}
+                <tr>
+                  <td><span class="badge bg-light text-dark border">{{ p.receipt_no }}</span></td>
+                  <td>
+                    <a href="{{ url_for('student_view', student_id=p.student_id) }}" class="fw-semibold text-decoration-none text-dark">
+                      {{ p.student_name }}
+                    </a>
+                    <div class="text-muted small" style="font-size: 0.75rem;">{{ p.roll_no }}</div>
+                  </td>
+                  <td class="small">{{ p.payment_date }}</td>
+                  <td>
+                    <span class="badge {% if p.payment_mode == 'Cash' %}bg-success{% elif p.payment_mode == 'UPI' %}bg-info text-dark{% elif p.payment_mode == 'Cheque' %}bg-warning text-dark{% else %}bg-secondary{% endif %} bg-opacity-75">
+                      {{ p.payment_mode }}
+                    </span>
+                  </td>
+                  <td class="text-end fw-bold text-success">{{ format_currency(p.amount, g.settings.currency_symbol) }}</td>
+                  <td class="text-center">
+                    <a href="{{ url_for('fee_receipt', payment_id=p.id) }}" class="btn btn-sm btn-outline-primary py-0 px-2" title="Print Receipt">
+                      <i class="bi bi-printer"></i>
+                    </a>
+                  </td>
+                </tr>
+                {% else %}
+                <tr>
+                  <td colspan="6" class="text-center py-4 text-muted">No payments recorded yet.</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Course Distribution & Quick Actions -->
+  <div class="col-lg-5">
+    <!-- Course Enrollment Breakdown -->
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+        <h6 class="mb-0 fw-bold text-dark"><i class="bi bi-mortarboard text-primary me-2"></i>Course Enrollments</h6>
+        <a href="{{ url_for('courses_list') }}" class="btn btn-sm btn-link text-decoration-none">Manage &rarr;</a>
+      </div>
+      <div class="list-group list-group-flush">
+        {% for c in metrics.course_dist %}
+        <div class="list-group-item d-flex justify-content-between align-items-center py-2 px-3">
+          <div>
+            <div class="fw-semibold small text-dark">{{ c.name }}</div>
+            <small class="text-muted" style="font-size: 0.75rem;">Expected: {{ format_currency(c.total_fee, g.settings.currency_symbol) }}</small>
+          </div>
+          <span class="badge bg-primary rounded-pill">{{ c.student_count }} students</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Quick Utilities -->
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white py-3">
+        <h6 class="mb-0 fw-bold text-dark"><i class="bi bi-lightning-charge text-warning me-2"></i>Quick Operations</h6>
+      </div>
+      <div class="card-body">
+        <div class="row g-2">
+          <div class="col-6">
+            <a href="{{ url_for('report_defaulters') }}" class="btn btn-outline-danger w-100 py-2 text-start small">
+              <i class="bi bi-exclamation-octagon me-1"></i> Defaulters List
+            </a>
+          </div>
+          <div class="col-6">
+            <a href="{{ url_for('report_daily') }}" class="btn btn-outline-primary w-100 py-2 text-start small">
+              <i class="bi bi-receipt-cutoff me-1"></i> Today's Report
+            </a>
+          </div>
+          <div class="col-6">
+            <a href="{{ url_for('backup_download') }}" class="btn btn-outline-success w-100 py-2 text-start small">
+              <i class="bi bi-cloud-arrow-down me-1"></i> One-Click Backup
+            </a>
+          </div>
+          <div class="col-6">
+            <a href="{{ url_for('course_add') }}" class="btn btn-outline-secondary w-100 py-2 text-start small">
+              <i class="bi bi-plus-square me-1"></i> Add Course
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  // 1. Monthly Collection Trend Chart
+  const trendCtx = document.getElementById('monthlyTrendChart');
+  if (trendCtx) {
+    const trendLabels = {{ metrics.monthly_trend|map(attribute='ym')|list|tojson }};
+    const trendValues = {{ metrics.monthly_trend|map(attribute='total')|list|tojson }};
+
+    new Chart(trendCtx, {
+      type: 'bar',
+      data: {
+        labels: trendLabels.length ? trendLabels : ['Current Month'],
+        datasets: [{
+          label: 'Fee Collection (₹)',
+          data: trendValues.length ? trendValues : [{{ metrics.month_collected }}],
+          backgroundColor: 'rgba(30, 60, 114, 0.8)',
+          borderColor: '#1e3c72',
+          borderWidth: 1,
+          borderRadius: 6,
+          maxBarThickness: 45
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: function(context) {
+                return ' ' + '₹ ' + Number(context.raw).toLocaleString('en-IN');
+              }
+            }
+          }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: {
+              callback: function(value) {
+                return '₹ ' + (value >= 1000 ? (value / 1000) + 'k' : value);
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+
+  // 2. Payment Modes Donut Chart
+  const modeCtx = document.getElementById('paymentModeChart');
+  if (modeCtx) {
+    const modeLabels = {{ metrics.modes_breakdown|map(attribute='payment_mode')|list|tojson }};
+    const modeData = {{ metrics.modes_breakdown|map(attribute='total')|list|tojson }};
+
+    new Chart(modeCtx, {
+      type: 'doughnut',
+      data: {
+        labels: modeLabels.length ? modeLabels : ['None'],
+        datasets: [{
+          data: modeData.length ? modeData : [1],
+          backgroundColor: ['#10b981', '#3b82f6', '#f59e0b', '#8b5cf6', '#64748b'],
+          borderWidth: 2,
+          borderColor: '#ffffff'
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom', labels: { boxWidth: 12, padding: 12 } },
+          tooltip: {
+            callbacks: {
+              label: function(context) {
+                return ' ' + context.label + ': ₹ ' + Number(context.raw).toLocaleString('en-IN');
+              }
+            }
+          }
+        },
+        cutout: '68%'
+      }
+    });
+  }
+</script>
+{% endblock %}

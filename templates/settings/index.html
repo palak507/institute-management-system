@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block title %}Institute Settings - {{ g.settings.institute_name }}{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb small">
+      <li class="breadcrumb-item"><a href="{{ url_for('dashboard') }}">System</a></li>
+      <li class="breadcrumb-item active">Settings</li>
+    </ol>
+  </nav>
+  <h3 class="fw-bold text-dark mb-1">Institute Profile &amp; Settings</h3>
+  <p class="text-muted small">Customize institute details, receipt formats, contact credentials, and administrator security</p>
+</div>
+
+<div class="row g-4">
+  <!-- Left Side: Institute Branding & Receipt Configuration -->
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm p-4 bg-white">
+      <h6 class="fw-bold text-primary mb-3 border-bottom pb-2">
+        <i class="bi bi-building me-1"></i> Institute Profile &amp; Receipt Letterhead
+      </h6>
+      <form method="POST" action="{{ url_for('settings_save') }}">
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label small fw-semibold text-secondary">Institute Legal / Trade Name <span class="text-danger">*</span></label>
+            <input type="text" name="institute_name" class="form-control form-control-sm" required
+                   value="{{ g.settings.institute_name }}">
+          </div>
+
+          <div class="col-12">
+            <label class="form-label small fw-semibold text-secondary">Tagline / Subtitle</label>
+            <input type="text" name="tagline" class="form-control form-control-sm"
+                   value="{{ g.settings.tagline }}">
+          </div>
+
+          <div class="col-12">
+            <label class="form-label small fw-semibold text-secondary">Campus Address (Prints on Receipts)</label>
+            <input type="text" name="address" class="form-control form-control-sm"
+                   value="{{ g.settings.address }}">
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold text-secondary">Helpline / Contact Phone</label>
+            <input type="text" name="phone" class="form-control form-control-sm"
+                   value="{{ g.settings.phone }}">
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold text-secondary">Official Admissions Email</label>
+            <input type="email" name="email" class="form-control form-control-sm"
+                   value="{{ g.settings.email }}">
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold text-secondary">Receipt Number Prefix</label>
+            <input type="text" name="receipt_prefix" class="form-control form-control-sm fw-bold text-uppercase"
+                   value="{{ g.settings.receipt_prefix }}">
+            <div class="form-text" style="font-size: 0.72rem;">e.g. REC &rarr; REC-2026-0001</div>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold text-secondary">Currency Symbol</label>
+            <input type="text" name="currency_symbol" class="form-control form-control-sm fw-bold"
+                   value="{{ g.settings.currency_symbol }}">
+            <div class="form-text" style="font-size: 0.72rem;">e.g. ₹ or $ or Rs.</div>
+          </div>
+
+          <div class="col-12">
+            <label class="form-label small fw-semibold text-secondary">Terms &amp; Conditions (Receipt Footer)</label>
+            <textarea name="terms_conditions" rows="3" class="form-control form-control-sm">{{ g.settings.terms_conditions }}</textarea>
+          </div>
+        </div>
+
+        <div class="pt-3 mt-4 border-top text-end">
+          <button type="submit" class="btn btn-primary btn-sm px-4 fw-semibold shadow-sm">
+            <i class="bi bi-check2-circle me-1"></i> Save Institute Details
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Right Side: Admin Password Change & System Info -->
+  <div class="col-lg-5">
+    <!-- Admin Password Change -->
+    <div class="card border-0 shadow-sm p-4 bg-white mb-4">
+      <h6 class="fw-bold text-primary mb-3 border-bottom pb-2">
+        <i class="bi bi-shield-lock me-1"></i> Change Admin Password
+      </h6>
+      <form method="POST" action="{{ url_for('settings_password') }}">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold text-secondary">Current Password <span class="text-danger">*</span></label>
+          <input type="password" name="current_password" class="form-control form-control-sm" required>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold text-secondary">New Password <span class="text-danger">*</span></label>
+          <input type="password" name="new_password" class="form-control form-control-sm" required minlength="6">
+          <div class="form-text" style="font-size: 0.72rem;">Minimum 6 characters</div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold text-secondary">Confirm New Password <span class="text-danger">*</span></label>
+          <input type="password" name="confirm_password" class="form-control form-control-sm" required minlength="6">
+        </div>
+
+        <button type="submit" class="btn btn-secondary btn-sm w-100 fw-semibold">
+          <i class="bi bi-key me-1"></i> Update Security Password
+        </button>
+      </form>
+    </div>
+
+    <!-- Quick Info -->
+    <div class="card border-0 shadow-sm p-3 bg-light">
+      <div class="d-flex align-items-center gap-2 mb-2">
+        <i class="bi bi-info-circle-fill text-primary"></i>
+        <strong class="small text-dark">Local Offline Guarantee</strong>
+      </div>
+      <p class="text-muted small mb-0">
+        All software assets, stylesheets, scripts, fonts, and data storage run 100% locally on your computer. No data is sent over the internet.
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

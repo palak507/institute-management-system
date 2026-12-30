@@ -1,0 +1,228 @@
+{% extends "base.html" %}
+
+{% block title %}{{ student.name }} ({{ student.roll_no }}) - Profile &amp; Ledger{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb small">
+      <li class="breadcrumb-item"><a href="{{ url_for('students_list') }}">Students</a></li>
+      <li class="breadcrumb-item active">{{ student.name }}</li>
+    </ol>
+  </nav>
+
+  <!-- Top Hero Header Card -->
+  <div class="card border-0 shadow-sm p-4 bg-white mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div class="d-flex align-items-center gap-3">
+        <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center fw-bold shadow-sm" style="width: 60px; height: 60px; font-size: 1.5rem;">
+          {{ student.name[0]|upper }}
+        </div>
+        <div>
+          <div class="d-flex align-items-center gap-2">
+            <h4 class="fw-bold mb-0 text-dark">{{ student.name }}</h4>
+            <span class="badge bg-light text-primary border">{{ student.roll_no }}</span>
+            <span class="badge bg-{{ student.payment_badge }}">{{ student.payment_status_text }}</span>
+          </div>
+          <div class="text-muted small mt-1">
+            <i class="bi bi-mortarboard me-1"></i> {{ student.course_name }} &bull;
+            <i class="bi bi-clock me-1"></i> {{ student.batch_name }} &bull;
+            <i class="bi bi-calendar me-1"></i> Adm: {{ student.admission_date }}
+          </div>
+        </div>
+      </div>
+
+      <div class="d-flex gap-2">
+        {% if student.pending_balance > 0 %}
+        <a href="{{ url_for('fee_collect', student_id=student.id) }}" class="btn btn-warning text-dark fw-bold shadow-sm">
+          <i class="bi bi-cash-stack me-1"></i> Collect Fee
+        </a>
+        {% endif %}
+        <a href="{{ url_for('student_edit', student_id=student.id) }}" class="btn btn-outline-secondary btn-sm">
+          <i class="bi bi-pencil me-1"></i> Edit Profile
+        </a>
+        <button onclick="window.print()" class="btn btn-outline-primary btn-sm no-print">
+          <i class="bi bi-printer me-1"></i> Print Statement
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 4 Financial Summary Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="card border-0 shadow-sm p-3 bg-white h-100">
+      <div class="stat-label">Agreed Total Fee</div>
+      <div class="stat-value text-dark fs-3">{{ format_currency(student.total_fee, g.settings.currency_symbol) }}</div>
+      {% if student.discount > 0 %}
+      <small class="text-success"><i class="bi bi-tag-fill me-1"></i> Concession: {{ format_currency(student.discount, g.settings.currency_symbol) }}</small>
+      {% else %}
+      <small class="text-muted">Standard Course Fee</small>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="card border-0 shadow-sm p-3 bg-white h-100">
+      <div class="stat-label">Total Paid So Far</div>
+      <div class="stat-value text-success fs-3">{{ format_currency(student.total_paid, g.settings.currency_symbol) }}</div>
+      <small class="text-muted"><i class="bi bi-receipt me-1"></i> Across {{ student.payment_count }} payment(s)</small>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="card border-0 shadow-sm p-3 bg-white h-100">
+      <div class="stat-label">Pending Due Balance</div>
+      <div class="stat-value {% if student.pending_balance > 0 %}text-danger{% else %}text-muted{% endif %} fs-3">
+        {{ format_currency(student.pending_balance, g.settings.currency_symbol) }}
+      </div>
+      <small class="{% if student.pending_balance > 0 %}text-danger{% else %}text-success{% endif %}">
+        {% if student.pending_balance > 0 %}
+        <i class="bi bi-exclamation-circle me-1"></i> Outstanding Balance
+        {% else %}
+        <i class="bi bi-check-all me-1"></i> Zero Dues (Cleared)
+        {% endif %}
+      </small>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="card border-0 shadow-sm p-3 bg-white h-100">
+      <div class="stat-label">Last Payment</div>
+      <div class="stat-value text-secondary fs-4">
+        {{ student.last_payment_date if student.last_payment_date else 'None' }}
+      </div>
+      <small class="text-muted">Payment record status</small>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Left Side: Student & Guardian Details -->
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white py-3">
+        <h6 class="mb-0 fw-bold text-dark"><i class="bi bi-person-badge text-primary me-2"></i>Personal &amp; Guardian Info</h6>
+      </div>
+      <div class="card-body p-0">
+        <ul class="list-group list-group-flush">
+          <li class="list-group-item d-flex justify-content-between py-2 px-3">
+            <span class="text-muted small">Mobile Number</span>
+            <span class="fw-semibold small">{{ student.phone }}</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between py-2 px-3">
+            <span class="text-muted small">Guardian Name</span>
+            <span class="fw-semibold small">{{ student.guardian_name }}</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between py-2 px-3">
+            <span class="text-muted small">Guardian Phone</span>
+            <span class="fw-semibold small">{{ student.guardian_phone or '—' }}</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between py-2 px-3">
+            <span class="text-muted small">Email Address</span>
+            <span class="fw-semibold small text-break">{{ student.email or '—' }}</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between py-2 px-3">
+            <span class="text-muted small">Residential Address</span>
+            <span class="fw-semibold small text-end">{{ student.address or '—' }}</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between py-2 px-3">
+            <span class="text-muted small">Enrollment Status</span>
+            <span class="badge bg-secondary">{{ student.status }}</span>
+          </li>
+          {% if student.notes %}
+          <li class="list-group-item py-2 px-3">
+            <span class="text-muted small d-block">Notes:</span>
+            <span class="small fst-italic text-secondary">{{ student.notes }}</span>
+          </li>
+          {% endif %}
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Side: Chronological Payment History Ledger -->
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+        <h6 class="mb-0 fw-bold text-dark"><i class="bi bi-journal-text text-primary me-2"></i>Fee Statement &amp; Payment Ledger</h6>
+        {% if student.pending_balance > 0 %}
+        <a href="{{ url_for('fee_collect', student_id=student.id) }}" class="btn btn-sm btn-outline-warning text-dark">
+          <i class="bi bi-plus-lg me-1"></i> Record New Payment
+        </a>
+        {% endif %}
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Date</th>
+              <th>Receipt No</th>
+              <th>Mode &amp; Ref</th>
+              <th class="text-end">Amount Paid</th>
+              <th class="text-end">Cumul. Paid</th>
+              <th class="text-end">Balance Due</th>
+              <th class="text-center no-print">Receipt</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in ledger %}
+            <tr>
+              <td class="small">{{ item.payment_date }}</td>
+              <td><span class="badge bg-light text-dark border">{{ item.receipt_no }}</span></td>
+              <td>
+                <span class="badge {% if item.payment_mode == 'Cash' %}bg-success{% elif item.payment_mode == 'UPI' %}bg-info text-dark{% elif item.payment_mode == 'Cheque' %}bg-warning text-dark{% else %}bg-secondary{% endif %} bg-opacity-75">
+                  {{ item.payment_mode }}
+                </span>
+                {% if item.transaction_ref %}
+                <div class="text-muted small" style="font-size: 0.72rem;">{{ item.transaction_ref }}</div>
+                {% endif %}
+              </td>
+              <td class="text-end small fw-bold text-success">{{ format_currency(item.amount, g.settings.currency_symbol) }}</td>
+              <td class="text-end small text-muted">{{ format_currency(item.running_paid, g.settings.currency_symbol) }}</td>
+              <td class="text-end small fw-semibold {% if item.running_balance > 0 %}text-danger{% else %}text-muted{% endif %}">
+                {{ format_currency(item.running_balance, g.settings.currency_symbol) }}
+              </td>
+              <td class="text-center no-print">
+                <a href="{{ url_for('fee_receipt', payment_id=item.id) }}" class="btn btn-sm btn-outline-primary py-0 px-2" title="Print Official Receipt">
+                  <i class="bi bi-printer"></i>
+                </a>
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="7" class="text-center py-5 text-muted">
+                <i class="bi bi-cash-stack display-6 d-block mb-2 text-secondary opacity-50"></i>
+                No payments have been recorded for this student yet.
+                {% if student.pending_balance > 0 %}
+                <div class="mt-2">
+                  <a href="{{ url_for('fee_collect', student_id=student.id) }}" class="btn btn-sm btn-primary">
+                    Record First Payment
+                  </a>
+                </div>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+          {% if ledger %}
+          <tfoot class="table-light fw-bold">
+            <tr>
+              <td colspan="3" class="text-end">Total Realized Collection:</td>
+              <td class="text-end text-success">{{ format_currency(student.total_paid, g.settings.currency_symbol) }}</td>
+              <td class="text-end text-muted">Balance:</td>
+              <td class="text-end {% if student.pending_balance > 0 %}text-danger{% else %}text-muted{% endif %}">
+                {{ format_currency(student.pending_balance, g.settings.currency_symbol) }}
+              </td>
+              <td class="no-print"></td>
+            </tr>
+          </tfoot>
+          {% endif %}
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

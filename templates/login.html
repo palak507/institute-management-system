@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Login - {{ g.settings.institute_name if g.settings else 'Institute Management' }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap-icons.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/custom.css') }}">
+  <style>
+    body {
+      background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 440px;
+      border: none;
+      border-radius: 1rem;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.25);
+      overflow: hidden;
+      background: #ffffff;
+    }
+    .login-header {
+      background: #f8fafc;
+      padding: 2rem 2rem 1.5rem 2rem;
+      text-align: center;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .login-body {
+      padding: 2rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="login-card">
+    <div class="login-header">
+      <div class="mb-3">
+        <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="Logo" style="height: 60px; max-width: 100%;">
+      </div>
+      <h5 class="fw-bold text-dark mb-1">Administrative Login</h5>
+      <p class="text-muted small mb-0">Authorized Staff &amp; Management Access</p>
+    </div>
+
+    <div class="login-body">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show small mb-3 py-2" role="alert">
+              {{ message }}
+              <button type="button" class="btn-close py-2" data-bs-dismiss="alert"></button>
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <form method="POST" action="{{ url_for('login') }}">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold text-secondary">Username</label>
+          <div class="input-group">
+            <span class="input-group-text bg-light"><i class="bi bi-person"></i></span>
+            <input type="text" name="username" class="form-control" placeholder="Enter username" required autofocus value="{{ request.form.get('username', '') }}">
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label small fw-semibold text-secondary">Password</label>
+          <div class="input-group">
+            <span class="input-group-text bg-light"><i class="bi bi-lock"></i></span>
+            <input type="password" name="password" class="form-control" placeholder="Enter password" required>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold shadow-sm" style="background-color: #1e3c72; border-color: #1e3c72;">
+          <i class="bi bi-box-arrow-in-right me-1"></i> Sign In to Dashboard
+        </button>
+      </form>
+
+      <div class="mt-4 pt-3 border-top text-center text-muted small">
+        <div class="bg-light p-2 rounded border">
+          <span class="badge bg-secondary me-1">Default Login</span>
+          <code>admin</code> / <code>admin123</code>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/bootstrap.bundle.min.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+
+{% block title %}Receipt {{ payment.receipt_no }} - {{ g.settings.institute_name }}{% endblock %}
+
+{% block content %}
+<!-- Top Action Toolbar (Hidden during Print) -->
+<div class="no-print mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div>
+      <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small mb-1">
+          <li class="breadcrumb-item"><a href="{{ url_for('fee_history') }}">Receipts</a></li>
+          <li class="breadcrumb-item active">{{ payment.receipt_no }}</li>
+        </ol>
+      </nav>
+      <h4 class="fw-bold text-dark mb-0">Fee Payment Receipt</h4>
+    </div>
+
+    <div class="d-flex gap-2">
+      <!-- Layout Toggle: Full A4 vs Half-Page Voucher -->
+      <button id="toggleLayoutBtn" type="button" class="btn btn-outline-secondary btn-sm shadow-sm">
+        <i class="bi bi-file-earmark-break"></i> Switch to Half Page (A5)
+      </button>
+
+      <!-- Print Button -->
+      <button onclick="window.print()" class="btn btn-primary btn-sm fw-semibold shadow-sm px-3">
+        <i class="bi bi-printer-fill me-1"></i> Print Receipt
+      </button>
+
+      <!-- Link to Student Profile -->
+      <a href="{{ url_for('student_view', student_id=payment.student_id) }}" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-person me-1"></i> Student Profile
+      </a>
+
+      <!-- Collect Another Fee -->
+      <a href="{{ url_for('fee_collect') }}" class="btn btn-outline-warning text-dark btn-sm">
+        <i class="bi bi-plus-circle me-1"></i> New Payment
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================
+     OFFICIAL PRINTABLE FEE RECEIPT
+     ======================================================== -->
+<div class="receipt-wrapper">
+  <div class="receipt-card">
+    
+    <!-- Header: Institute Branding & Logo -->
+    <div class="receipt-header">
+      <div class="row align-items-center">
+        <div class="col-sm-7">
+          <div class="d-flex align-items-center gap-3">
+            <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="Logo" class="receipt-logo">
+          </div>
+        </div>
+        <div class="col-sm-5 text-sm-end mt-2 mt-sm-0">
+          <div class="receipt-badge mb-1">FEE RECEIPT</div>
+          <div class="small fw-bold text-dark">Original / Student Copy</div>
+          <div class="text-muted small" style="font-size: 0.75rem;">
+            {{ g.settings.address }}<br>
+            Phone: {{ g.settings.phone }}<br>
+            Email: {{ g.settings.email }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Meta Details Row: Receipt # & Date -->
+    <div class="receipt-meta-box">
+      <div class="row g-2 align-items-center">
+        <div class="col-6 col-md-3">
+          <small class="text-muted d-block" style="font-size: 0.72rem;">RECEIPT NUMBER</small>
+          <strong class="text-primary fs-6">{{ payment.receipt_no }}</strong>
+        </div>
+        <div class="col-6 col-md-3">
+          <small class="text-muted d-block" style="font-size: 0.72rem;">PAYMENT DATE</small>
+          <strong class="text-dark">{{ payment.payment_date }}</strong>
+        </div>
+        <div class="col-6 col-md-3">
+          <small class="text-muted d-block" style="font-size: 0.72rem;">PAYMENT MODE</small>
+          <span class="badge bg-dark">{{ payment.payment_mode }}</span>
+        </div>
+        <div class="col-6 col-md-3">
+          <small class="text-muted d-block" style="font-size: 0.72rem;">TRANSACTION / CHQ REF</small>
+          <strong class="text-dark small">{{ payment.transaction_ref or 'COUNTER CASH' }}</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- Student Information Block -->
+    <div class="mb-3">
+      <table class="table table-sm table-borderless mb-0">
+        <tbody>
+          <tr>
+            <td class="text-muted small py-1" style="width: 18%;">Student Name:</td>
+            <td class="fw-bold py-1 text-dark" style="width: 32%;">{{ payment.student_name }}</td>
+            <td class="text-muted small py-1" style="width: 18%;">Roll Number:</td>
+            <td class="fw-bold py-1 text-primary" style="width: 32%;">{{ payment.roll_no }}</td>
+          </tr>
+          <tr>
+            <td class="text-muted small py-1">Course Program:</td>
+            <td class="fw-semibold py-1 text-dark">{{ payment.course_name }} ({{ payment.course_code }})</td>
+            <td class="text-muted small py-1">Batch &amp; Timings:</td>
+            <td class="py-1 text-dark">{{ payment.batch_name }} {% if payment.batch_timing %}({{ payment.batch_timing }}){% endif %}</td>
+          </tr>
+          <tr>
+            <td class="text-muted small py-1">Guardian Name:</td>
+            <td class="py-1 text-dark">{{ payment.guardian_name }}</td>
+            <td class="text-muted small py-1">Contact Phone:</td>
+            <td class="py-1 text-dark">{{ payment.student_phone }}</td>
+          </tr>
+          {% if payment.remarks %}
+          <tr>
+            <td class="text-muted small py-1">Payment Remarks:</td>
+            <td colspan="3" class="py-1 fst-italic text-secondary small">{{ payment.remarks }}</td>
+          </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Fee Breakdown Table -->
+    <div class="table-responsive mb-2">
+      <table class="table table-bordered receipt-table align-middle">
+        <thead>
+          <tr>
+            <th>Particulars / Description</th>
+            <th class="text-end" style="width: 25%;">Amount ({{ g.settings.currency_symbol }})</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <div class="fw-bold">Course Tuition &amp; Training Fee</div>
+              <small class="text-muted">{{ payment.course_name }} &bull; Duration: {{ payment.course_duration or 'Regular' }}</small>
+            </td>
+            <td class="text-end fw-semibold">{{ format_currency(payment.course_agreed_fee, '') }}</td>
+          </tr>
+          <tr>
+            <td class="text-muted small">Total Fee Previously Paid (Prior to this payment)</td>
+            <td class="text-end text-muted small">{{ format_currency(payment.prior_paid, '') }}</td>
+          </tr>
+          <tr class="table-active">
+            <td>
+              <div class="fw-bold text-success fs-6">CURRENT AMOUNT RECEIVED</div>
+              <small class="text-muted">Mode: {{ payment.payment_mode }} {% if payment.transaction_ref %}(Ref: {{ payment.transaction_ref }}){% endif %}</small>
+            </td>
+            <td class="text-end fw-bold text-success fs-5">
+              {{ format_currency(payment.amount, g.settings.currency_symbol) }}
+            </td>
+          </tr>
+          <tr>
+            <td class="fw-semibold text-danger">Outstanding Balance Due</td>
+            <td class="text-end fw-bold text-danger">
+              {{ format_currency(payment.balance_after, g.settings.currency_symbol) }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Amount in Words -->
+    <div class="receipt-amount-words">
+      <span class="text-muted small d-block">AMOUNT IN WORDS:</span>
+      <span class="fs-6">{{ amount_in_words }}</span>
+    </div>
+
+    <!-- Terms & Signatures -->
+    <div class="row align-items-end receipt-signatures">
+      <div class="col-6">
+        <div class="signature-line"></div>
+        <small class="text-muted fw-bold d-block">Student / Depositor Signature</small>
+      </div>
+      <div class="col-6 text-end">
+        <div class="signature-line ms-auto"></div>
+        <small class="text-dark fw-bold d-block">Authorized Signatory / Accounts</small>
+        <small class="text-muted" style="font-size: 0.72rem;">For {{ g.settings.institute_name }}</small>
+      </div>
+    </div>
+
+    <!-- Footer Terms & Conditions -->
+    <div class="mt-4 pt-2 border-top text-muted small" style="font-size: 0.72rem; line-height: 1.4;">
+      <strong>Note:</strong>
+      {{ g.settings.terms_conditions|replace('\n', '<br>')|safe }}
+    </div>
+
+  </div>
+</div>
+{% endblock %}

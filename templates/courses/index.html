@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+
+{% block title %}Courses &amp; Batches - {{ g.settings.institute_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h3 class="fw-bold mb-0 text-dark">Courses &amp; Batches</h3>
+    <p class="text-muted small mb-0">Configure academic programs, curriculum fees, and batch schedules</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('course_add') }}" class="btn btn-primary btn-sm d-flex align-items-center gap-1 shadow-sm">
+      <i class="bi bi-plus-circle-fill"></i> Add New Course
+    </a>
+    <a href="{{ url_for('batch_add') }}" class="btn btn-outline-primary btn-sm d-flex align-items-center gap-1">
+      <i class="bi bi-calendar-plus-fill"></i> Add New Batch
+    </a>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Left Side: Courses List -->
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+        <h6 class="mb-0 fw-bold text-dark"><i class="bi bi-journal-code text-primary me-2"></i>Academic Courses</h6>
+        <span class="badge bg-primary rounded-pill">{{ courses|length }} Courses</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Course Name &amp; Code</th>
+              <th>Duration</th>
+              <th class="text-end">Total Fee</th>
+              <th class="text-center">Enrolled</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in courses %}
+            <tr>
+              <td>
+                <div class="fw-bold text-dark">{{ c.name }}</div>
+                <div class="text-muted small"><span class="badge bg-light text-dark border">{{ c.code }}</span></div>
+              </td>
+              <td class="small">{{ c.duration }}</td>
+              <td class="text-end fw-bold text-dark">{{ format_currency(c.total_fee, g.settings.currency_symbol) }}</td>
+              <td class="text-center">
+                <a href="{{ url_for('students_list', course_id=c.id) }}" class="badge bg-info bg-opacity-10 text-primary border text-decoration-none">
+                  {{ c.student_count }} Students
+                </a>
+              </td>
+              <td class="text-end">
+                <div class="btn-group btn-group-sm">
+                  <a href="{{ url_for('course_edit', course_id=c.id) }}" class="btn btn-outline-secondary" title="Edit Course">
+                    <i class="bi bi-pencil"></i>
+                  </a>
+                  <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteCourseModal{{ c.id }}" title="Delete Course">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </div>
+
+                <!-- Delete Course Modal -->
+                <div class="modal fade" id="deleteCourseModal{{ c.id }}" tabindex="-1" aria-hidden="true">
+                  <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                      <div class="modal-header">
+                        <h5 class="modal-title text-danger">Delete Course</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                      </div>
+                      <div class="modal-body text-start">
+                        <p>Are you sure you want to delete course <strong>{{ c.name }}</strong> (<code>{{ c.code }}</code>)?</p>
+                        {% if c.student_count > 0 or c.batch_count > 0 %}
+                        <div class="alert alert-warning small mb-0">
+                          <i class="bi bi-exclamation-triangle-fill me-1"></i> Cannot delete: <strong>{{ c.student_count }} student(s)</strong> and <strong>{{ c.batch_count }} batch(es)</strong> are linked.
+                        </div>
+                        {% endif %}
+                      </div>
+                      <div class="modal-footer">
+                        <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+                        <form method="POST" action="{{ url_for('course_delete', course_id=c.id) }}">
+                          <button type="submit" class="btn btn-danger btn-sm" {% if c.student_count > 0 or c.batch_count > 0 %}disabled{% endif %}>Delete</button>
+                        </form>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="5" class="text-center py-4 text-muted">No courses configured yet.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Side: Batches List -->
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+        <h6 class="mb-0 fw-bold text-dark"><i class="bi bi-clock-history text-primary me-2"></i>Batches &amp; Timings</h6>
+        <span class="badge bg-secondary rounded-pill">{{ batches|length }} Batches</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Batch Name</th>
+              <th>Parent Course</th>
+              <th>Timing &amp; Start</th>
+              <th class="text-center">Students</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for b in batches %}
+            <tr>
+              <td>
+                <div class="fw-bold text-dark small">{{ b.name }}</div>
+                {% if b.fee_override %}
+                <span class="badge bg-light text-success border">Fee: {{ format_currency(b.fee_override, g.settings.currency_symbol) }}</span>
+                {% endif %}
+              </td>
+              <td>
+                <span class="badge bg-light text-primary border">{{ b.course_code }}</span>
+                <div class="small text-muted" style="font-size: 0.75rem;">{{ b.course_name }}</div>
+              </td>
+              <td class="small">
+                <div><i class="bi bi-clock me-1 text-secondary"></i>{{ b.timing or 'Flexible' }}</div>
+                <div class="text-muted" style="font-size: 0.72rem;">Start: {{ b.start_date or 'Ongoing' }}</div>
+              </td>
+              <td class="text-center">
+                <span class="badge bg-light text-dark border">{{ b.student_count }}</span>
+              </td>
+              <td class="text-end">
+                <div class="btn-group btn-group-sm">
+                  <a href="{{ url_for('batch_edit', batch_id=b.id) }}" class="btn btn-outline-secondary" title="Edit Batch">
+                    <i class="bi bi-pencil"></i>
+                  </a>
+                  <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteBatchModal{{ b.id }}" title="Delete Batch">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </div>
+
+                <!-- Delete Batch Modal -->
+                <div class="modal fade" id="deleteBatchModal{{ b.id }}" tabindex="-1" aria-hidden="true">
+                  <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                      <div class="modal-header">
+                        <h5 class="modal-title text-danger">Delete Batch</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                      </div>
+                      <div class="modal-body text-start">
+                        <p>Are you sure you want to delete batch <strong>{{ b.name }}</strong>?</p>
+                        {% if b.student_count > 0 %}
+                        <div class="alert alert-warning small mb-0">
+                          <i class="bi bi-exclamation-triangle-fill me-1"></i> Cannot delete: <strong>{{ b.student_count }} student(s)</strong> are currently assigned to this batch.
+                        </div>
+                        {% endif %}
+                      </div>
+                      <div class="modal-footer">
+                        <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+                        <form method="POST" action="{{ url_for('batch_delete', batch_id=b.id) }}">
+                          <button type="submit" class="btn btn-danger btn-sm" {% if b.student_count > 0 %}disabled{% endif %}>Delete</button>
+                        </form>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="5" class="text-center py-4 text-muted">No batches created yet.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

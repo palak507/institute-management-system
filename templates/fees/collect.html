@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %}Collect Fee Payment - {{ g.settings.institute_name }}{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb small">
+      <li class="breadcrumb-item"><a href="{{ url_for('fee_history') }}">Fee Management</a></li>
+      <li class="breadcrumb-item active">Collect Fee</li>
+    </ol>
+  </nav>
+  <h3 class="fw-bold text-dark mb-1">Fee Collection Counter</h3>
+  <p class="text-muted small">Record tuition payments, generate official receipt, and update student fee ledger</p>
+</div>
+
+<div class="row">
+  <div class="col-lg-9 col-xl-8">
+    <form method="POST" action="{{ url_for('fee_collect') }}" class="card border-0 shadow-sm p-4">
+      
+      <!-- Student Selection -->
+      <div class="mb-4">
+        <label class="form-label small fw-semibold text-secondary">Select Student <span class="text-danger">*</span></label>
+        <select name="student_id" id="fee_student_select" class="form-select" required>
+          <option value="" disabled {% if not preselected_student_id %}selected{% endif %}>-- Choose Student (Roll No / Name) --</option>
+          {% for s in students %}
+          <option value="{{ s.id }}"
+                  data-roll="{{ s.roll_no }}"
+                  data-course="{{ s.course_name }}"
+                  data-batch="{{ s.batch_name }}"
+                  data-total-fee="{{ s.total_fee }}"
+                  data-paid="{{ s.total_paid }}"
+                  data-pending="{{ s.pending_balance }}"
+                  {% if preselected_student_id == s.id %}selected{% endif %}>
+            {{ s.roll_no }} &mdash; {{ s.name }} ({{ s.course_name }} | Due: {{ format_currency(s.pending_balance, g.settings.currency_symbol) }})
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <!-- Real-Time Student Ledger Snapshot Card -->
+      <div class="card bg-light border p-3 mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="fw-bold text-dark small"><i class="bi bi-wallet2 text-primary me-1"></i>Current Student Fee Summary</span>
+          <span id="disp_fee_status" class="badge bg-secondary">Awaiting Selection</span>
+        </div>
+        <div class="row text-center g-2">
+          <div class="col-4">
+            <div class="p-2 bg-white rounded border">
+              <small class="text-muted d-block" style="font-size: 0.72rem;">TOTAL COURSE FEE</small>
+              <strong id="disp_total_fee" class="text-dark fs-6">{{ g.settings.currency_symbol }} 0.00</strong>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="p-2 bg-white rounded border">
+              <small class="text-muted d-block" style="font-size: 0.72rem;">ALREADY PAID</small>
+              <strong id="disp_paid_fee" class="text-success fs-6">{{ g.settings.currency_symbol }} 0.00</strong>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="p-2 bg-white rounded border">
+              <small class="text-muted d-block" style="font-size: 0.72rem;">PENDING BALANCE DUE</small>
+              <strong id="disp_pending_fee" class="text-danger fs-6">{{ g.settings.currency_symbol }} 0.00</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Payment Transaction Details -->
+      <h6 class="fw-bold text-primary mb-3 border-bottom pb-2">
+        <i class="bi bi-credit-card-2-front me-1"></i> Payment Transaction Information
+      </h6>
+
+      <div class="row g-3 mb-4">
+        <!-- Amount to Pay -->
+        <div class="col-md-6">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label class="form-label small fw-semibold text-secondary mb-0">Payment Amount <span class="text-danger">*</span></label>
+            <button type="button" id="btn_pay_full_pending" class="btn btn-link btn-sm p-0 text-decoration-none" style="font-size: 0.75rem;">
+              <i class="bi bi-arrow-right-circle"></i> Pay Full Balance
+            </button>
+          </div>
+          <div class="input-group input-group-sm">
+            <span class="input-group-text bg-light fw-bold">{{ g.settings.currency_symbol }}</span>
+            <input type="number" step="0.01" min="1" name="amount" id="fee_amount_input" class="form-control fw-bold fs-6 text-success" required placeholder="0.00">
+          </div>
+          <div class="form-text" style="font-size: 0.72rem;">Partial or full amount accepted</div>
+        </div>
+
+        <!-- Payment Date -->
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold text-secondary">Payment Date <span class="text-danger">*</span></label>
+          <div class="input-group input-group-sm">
+            <span class="input-group-text bg-light"><i class="bi bi-calendar-event"></i></span>
+            <input type="date" name="payment_date" class="form-control" required value="{{ today }}">
+          </div>
+        </div>
+
+        <!-- Payment Mode -->
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold text-secondary">Payment Mode <span class="text-danger">*</span></label>
+          <select name="payment_mode" class="form-select form-select-sm" required>
+            <option value="Cash" selected>Cash (Counter)</option>
+            <option value="UPI">UPI (Google Pay / PhonePe / Paytm / QR)</option>
+            <option value="Cheque">Cheque</option>
+            <option value="Bank Transfer">Bank Transfer (NEFT / IMPS / RTGS)</option>
+            <option value="Card">Debit / Credit Card</option>
+          </select>
+        </div>
+
+        <!-- Transaction Reference -->
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold text-secondary">Transaction / Cheque / UTR Reference</label>
+          <input type="text" name="transaction_ref" class="form-control form-control-sm"
+                 placeholder="e.g. UPI Ref / Cheque No / Bank UTR">
+        </div>
+
+        <!-- Remarks / Note -->
+        <div class="col-12">
+          <label class="form-label small fw-semibold text-secondary">Payment Remarks / Installment Note</label>
+          <input type="text" name="remarks" class="form-control form-control-sm"
+                 placeholder="e.g. 1st Installment / Exam clearance / Seat confirmation">
+        </div>
+      </div>
+
+      <!-- Action buttons -->
+      <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+        <a href="{{ url_for('fee_history') }}" class="btn btn-outline-secondary btn-sm">
+          <i class="bi bi-arrow-left me-1"></i> Cancel
+        </a>
+        <button type="submit" class="btn btn-warning text-dark fw-bold btn-sm px-4 shadow-sm">
+          <i class="bi bi-printer me-1"></i> Record &amp; Generate Official Receipt
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
