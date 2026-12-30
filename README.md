@@ -104,10 +104,7 @@ http://127.0.0.1:5000
 ## Seeding Sample Realistic Data
 
 The repository includes a dedicated database seeder (`seed.py`) with pre-populated, realistic data:
-- 5 comprehensive courses (Full Stack Development, Data Science & AI, Python, UI/UX, Cloud DevOps)
-- 9 morning, evening, and weekend batches
-- 10 realistic students across various payment states (Fully Paid, Partially Paid, and Unpaid Defaulters)
-- Multiple payment transactions across Cash, UPI, Cheque, and Bank Transfer
+- One sample record to get started
 
 To re-seed or reset sample data anytime:
 ```powershell
